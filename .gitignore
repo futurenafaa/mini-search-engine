@@ -1,0 +1,4 @@
+.DS_Store
+*.o
+search_engine
+build/
