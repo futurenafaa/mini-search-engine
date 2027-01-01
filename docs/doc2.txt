@@ -1,0 +1,1 @@
+Search engines index words, and rank documents cleanly.
