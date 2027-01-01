@@ -4,6 +4,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace std;
@@ -35,6 +36,11 @@ int main() {
         return 1;
     }
 
+    // doc_id -> filename
+    vector<string> docNames;
+    // word -> {doc_id -> count}
+    unordered_map<string, unordered_map<int, int>> invertedIndex;
+
     for (const auto& entry : fs::directory_iterator(folder)) {
         if (!entry.is_regular_file()) continue;
 
@@ -47,14 +53,36 @@ int main() {
         ostringstream buffer;
         buffer << file.rdbuf();
 
-        auto tokens = tokenize(buffer.str());
+        int docId = static_cast<int>(docNames.size());
+        docNames.push_back(entry.path().filename().string());
 
-        cout << entry.path().filename().string()
-             << " (" << tokens.size() << " tokens): ";
-        for (const auto& t : tokens) {
-            cout << t << " ";
+        for (const string& token : tokenize(buffer.str())) {
+            invertedIndex[token][docId]++;
         }
-        cout << "\n";
+    }
+
+    cout << "Indexed " << docNames.size() << " documents ("
+         << invertedIndex.size() << " unique words).\n";
+
+    string query;
+    while (true) {
+        cout << "\nSearch word (or 'quit'): ";
+        if (!getline(cin, query) || query == "quit") break;
+
+        vector<string> queryTokens = tokenize(query);
+        if (queryTokens.empty()) continue;
+
+        string word = queryTokens[0];
+        auto it = invertedIndex.find(word);
+
+        if (it == invertedIndex.end()) {
+            cout << "No matches for '" << word << "'.\n";
+        } else {
+            cout << "Matches for '" << word << "':\n";
+            for (const auto& [docId, count] : it->second) {
+                cout << "  - " << docNames[docId] << " (" << count << "x)\n";
+            }
+        }
     }
 
     return 0;
