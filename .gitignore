@@ -2,3 +2,4 @@
 *.o
 search_engine
 build/
+benchmark_docs/
